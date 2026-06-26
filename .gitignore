@@ -1,0 +1,9 @@
+# build / release artifacts
+*.zip
+
+# dev-only scratch
+_selftest.ps1
+
+# OS junk
+Thumbs.db
+desktop.ini
