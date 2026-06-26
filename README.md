@@ -1,38 +1,78 @@
-# cc-clip — 给终端 AI CLI 用的「截图直接贴」小工具（Windows）
+# cc-clip
 
-在 Windows 终端里跑 Claude Code 等 AI CLI 时，**截图没法直接 Ctrl+V 贴进去**——因为这些 CLI 在 Windows 下只认剪贴板里的「文件路径」，不认 `Win+Shift+S` 放进去的「裸位图」。
+> Paste screenshots straight into terminal AI CLIs (Claude Code & friends) on Windows.
 
-cc-clip 是个常驻后台小工具：一旦发现剪贴板里有新位图，就自动把它转存成临时 png，并把该 png 的路径写进剪贴板（**同时保留原位图，不影响你往别的软件粘图**）。于是你就能：
+[简体中文](README.zh-CN.md) · MIT License · Windows · no install runtime needed
+
+On Windows, taking a screenshot with **Win+Shift+S** and pressing **Ctrl+V** in a
+terminal AI CLI does **nothing** — these tools only attach images from a *file path*
+on the clipboard, not the *raw bitmap* that the Snipping Tool puts there.
+
+**cc-clip** is a tiny background watcher that fixes exactly this. The moment a bitmap
+lands on the clipboard, it saves it to a temp PNG and adds that file path to the
+clipboard (keeping the original bitmap, so pasting into other apps still works). Now:
 
 ```
-Win+Shift+S 框选  →  切到 AI CLI 窗口  →  Ctrl+V
+Win+Shift+S  →  switch to your AI CLI  →  Ctrl+V
 ```
 
-CLI 会自动把粘进去的路径识别成图片附件。
+The CLI recognizes the pasted path and attaches it as an image. No saving files, no
+copying paths by hand.
 
-## 安装
+## Demo
 
-1. 解压本文件夹到任意位置
-2. 双击 **`install.cmd`**
+<!-- Record a ~5s clip (e.g. with ScreenToGif): Win+Shift+S → snip → switch to
+     Claude Code → Ctrl+V → image attaches. Save as docs/demo.gif, then uncomment: -->
+<!-- ![cc-clip in action](docs/demo.gif) -->
 
-完成后即可使用，且已设为开机自启（无窗口、占用极小）。临时图存在 `%TEMP%\cc-clip`，自动清理 7 天前的。
+_Demo gif coming soon._ See [`docs/`](docs/) for how it's recorded.
 
-## 卸载
+## Install
 
-双击 **`uninstall.cmd`**（停进程 + 删自启 + 清文件）。
+1. [Download the zip](https://github.com/HubertBiyo/cc-clip/archive/refs/heads/main.zip)
+   (or `git clone`) and extract anywhere.
+2. Double-click **`install.cmd`**.
 
-## 说明 / 注意
+That's it. It installs to `%LOCALAPPDATA%\cc-clip`, starts immediately, and runs at
+logon (hidden, negligible footprint). Temp PNGs live in `%TEMP%\cc-clip` and are
+auto-pruned after 7 days.
 
-- 纯本地运行，不联网、不上传任何东西。
-- 工具**未做代码签名**，首次运行 SmartScreen 或杀软可能弹提示，点「仍要运行 / 允许」即可；公司 IT 有管控的话可能需要放行。
-- 需要 Windows 自带的 PowerShell（5.1，系统都有），无需安装额外运行时。
-- 原理：监听剪贴板 → 位图转 png → 把路径写成剪贴板文本（+文件引用），保留原位图。
+## Usage
 
-## 文件
+`Win+Shift+S` to snip → switch to your AI CLI window → `Ctrl+V`.
 
-| 文件 | 作用 |
+## Uninstall
+
+Double-click **`uninstall.cmd`** (stops the process, removes autostart, cleans files).
+
+## How it works
+
+A hidden WinForms window registers `AddClipboardFormatListener`. On each clipboard
+update it checks for an image; if found, it writes a PNG and rebuilds the clipboard as
+a `DataObject` carrying the original bitmap **plus** the file path as text and a file
+reference. Windows Terminal pastes that path as text on `Ctrl+V`, and the CLI turns the
+image path into an attachment.
+
+Runs under Windows PowerShell 5.1 in `-STA` mode (the clipboard API requires STA),
+launched windowless via a tiny `.vbs`.
+
+## Notes
+
+- **100% local.** No network, no telemetry, nothing leaves your machine.
+- **Unsigned.** SmartScreen or AV may prompt on first run — choose *Run anyway*.
+  Corporate-managed machines may need IT to allow it.
+- **Requirements:** Windows + the built-in Windows PowerShell 5.1 (already on every
+  Windows). No extra runtime to install.
+
+## Files
+
+| File | Role |
 |------|------|
-| `cc-clip-watch.ps1` | 监听器本体（PowerShell 5.1 `-STA`，WinForms 隐藏窗 + AddClipboardFormatListener） |
-| `start-hidden.vbs` | 无窗口启动监听器（自定位，运行同目录的 ps1） |
-| `install.cmd` / `install.ps1` | 安装到 `%LOCALAPPDATA%\cc-clip` + 建开机自启 + 立即启动 |
-| `uninstall.cmd` / `uninstall.ps1` | 卸载 |
+| `cc-clip-watch.ps1` | The watcher (PS 5.1 `-STA`, hidden WinForms + clipboard listener) |
+| `start-hidden.vbs` | Windowless launcher (self-locating; runs the ps1 beside it) |
+| `install.cmd` / `install.ps1` | Install to `%LOCALAPPDATA%`, add autostart, start now |
+| `uninstall.cmd` / `uninstall.ps1` | Remove everything |
+
+## License
+
+[MIT](LICENSE)
