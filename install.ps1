@@ -22,13 +22,13 @@ $lnk = Join-Path $startup 'cc-clip-watch.lnk'
 $ws = New-Object -ComObject WScript.Shell
 $s = $ws.CreateShortcut($lnk)
 $s.TargetPath = 'wscript.exe'
-$s.Arguments  = '"' + (Join-Path $dst 'start-hidden.vbs') + '"'
+$s.Arguments  = Join-Path $dst 'start-hidden.vbs'
 $s.WorkingDirectory = $dst
 $s.Description = 'Claude Code clipboard image paste helper'
 $s.Save()
 
 # Start now
-Start-Process wscript.exe -ArgumentList ('"' + (Join-Path $dst 'start-hidden.vbs') + '"')
+Start-Process wscript.exe -ArgumentList (Join-Path $dst 'start-hidden.vbs')
 
 Write-Host ""
 Write-Host "Done. Workflow:  Win+Shift+S  ->  switch to your AI CLI  ->  Ctrl+V"
